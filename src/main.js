@@ -139,6 +139,45 @@ document.querySelectorAll('.tool').forEach((b) => (b.innerHTML = ICONS[b.dataset
 $('snowIco').innerHTML = ICONS.snowflake;
 $('lightIco').innerHTML = ICONS.tree;
 $('lightsBtn').innerHTML = ICONS.sparkles;
+$('hintBtn').innerHTML = ICONS.help;
+
+const TOUCH = matchMedia('(hover: none)').matches;
+const HINTS = TOUCH
+  ? {
+      wand: 'Chạm & kéo trên cây để <b>thắp sáng</b> và <b>xoay</b> · Chạm lên trời để <b>rắc phép</b>',
+      shovel: 'Kéo trên tuyết hoặc người tuyết để <b>xúc</b> · Chạm vào <b>xe</b> để đổ tuyết',
+      snowman: 'Chạm lên mặt đất để <b>nặn người tuyết</b>',
+      gift: 'Chạm lên mặt đất để <b>thả quà</b>',
+    }
+  : {
+      wand: 'Lướt chuột qua cây để <b>thắp sáng</b> · Kéo trên cây để <b>xoay</b> · Bấm để <b>rắc phép</b>',
+      shovel: 'Giữ & kéo trên tuyết hoặc người tuyết để <b>xúc</b> · Bấm vào <b>xe</b> để đổ tuyết',
+      snowman: 'Bấm lên mặt đất để <b>nặn người tuyết</b>',
+      gift: 'Bấm lên mặt đất để <b>thả quà</b> từ trên trời',
+    };
+const hintEl = $('hint');
+const hintBtn = $('hintBtn');
+function showHint(t) {
+  hintEl.innerHTML = HINTS[t];
+  hintEl.classList.remove('swap');
+  void hintEl.offsetWidth;
+  hintEl.classList.add('swap');
+}
+function setHints(on) {
+  saveSetting('hints', on);
+  hintEl.classList.toggle('is-hidden', !on);
+  document.body.classList.toggle('hints-on', on);
+  hintBtn.classList.toggle('is-on', on);
+  hintBtn.setAttribute('aria-pressed', on);
+  hintBtn.dataset.tip = on ? 'Ẩn hướng dẫn' : 'Hiện hướng dẫn';
+}
+hintEl.innerHTML = HINTS.wand;
+setHints(settings.hints);
+hintBtn.addEventListener('click', (e) => {
+  setHints(!settings.hints);
+  toast(settings.hints ? 'Đã bật hướng dẫn' : 'Đã tắt hướng dẫn', 1400);
+  cursor.burst(e.clientX, e.clientY, 18, ['#fff6cf', '#ffd54a', '#ffffff']);
+});
 
 let toastTimer;
 function toast(msg, ms = 2200) {
@@ -155,6 +194,7 @@ function setTool(t) {
   document.querySelectorAll('.tool').forEach((b) => b.classList.toggle('is-active', b.dataset.tool === t));
   cursor.setTool(t);
   audio.chime();
+  showHint(t);
   truck.wantHidden = t !== 'shovel';
   if (t === 'shovel') {
     truck.show();
