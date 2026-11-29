@@ -219,7 +219,8 @@ document.querySelectorAll('.tool').forEach((b) => b.addEventListener('click', ()
 addEventListener('keydown', (e) => {
   const map = { 1: 'wand', 2: 'shovel', 3: 'snowman', 4: 'gift' };
   if (map[e.key]) setTool(map[e.key]);
-  if (e.key === 'm' || e.key === 'M') musicBtn.click();
+  if (e.key === 'm' || e.key === 'M') toggleMusic();
+  if (e.key === 'h' || e.key === 'H') hintBtn.click();
 });
 
 function makeSlider(el, { value, onChange, format, step = 0.05 }) {
@@ -310,7 +311,8 @@ $('lightsBtn').addEventListener('click', (e) => {
 });
 
 const player = $('player');
-const musicBtn = $('musicBtn');
+const deck = $('deck');
+const disc = $('disc');
 const songName = $('songName');
 $('nextBtn').innerHTML = ICONS.next;
 
@@ -322,30 +324,66 @@ function fitTitle() {
   box.style.setProperty('--dur', `${Math.max(6, -shift / 14)}s`);
 }
 function syncPlayer() {
-  const on = audio.playing;
+  const want = settings.music;
   player.classList.toggle('is-playing', audio.audible);
-  musicBtn.innerHTML = on ? ICONS.pause : ICONS.music;
-  musicBtn.classList.toggle('is-on', on);
-  musicBtn.setAttribute('aria-label', on ? 'Tạm dừng nhạc' : 'Phát nhạc');
-  $('playerTag').textContent = on ? 'Đang phát' : 'Đã tạm dừng';
+  deck.setAttribute('aria-pressed', want);
+  deck.setAttribute('aria-label', want ? 'Dừng nhạc' : 'Phát nhạc');
+  $('playerTag').textContent = audio.audible ? 'Đang phát' : want ? 'Chạm để nghe' : 'Bấm đĩa để phát';
 }
-audio.onSong = (name) => {
+audio.onSong = (name, i) => {
   songName.textContent = name;
+  saveSetting('song', i);
   fitTitle();
 };
-musicBtn.addEventListener('click', (e) => {
-  if (audio.playing && !audio.audible) audio.ensure();
-  else audio.toggleMusic();
+
+let needleTimer;
+function setMusic(on) {
+  saveSetting('music', on);
+  clearTimeout(needleTimer);
+  if (on) {
+    audio.whenUnlocked(() => {
+      if (!settings.music) return;
+      player.classList.add('arm-on');
+      clearTimeout(needleTimer);
+      needleTimer = setTimeout(() => {
+        if (!settings.music) return;
+        audio.play();
+        syncPlayer();
+      }, 720);
+      syncPlayer();
+    });
+  } else {
+    audio.pause();
+    player.classList.remove('arm-on');
+  }
   syncPlayer();
+}
+function toggleMusic() {
+  setMusic(!(settings.music && player.classList.contains('arm-on')));
+}
+deck.addEventListener('click', (e) => {
+  toggleMusic();
   cursor.burst(e.clientX, e.clientY, 20, ['#fff6cf', '#ffd54a', '#ffffff']);
 });
 $('nextBtn').addEventListener('click', (e) => {
   audio.nextSong();
-  syncPlayer();
   cursor.burst(e.clientX, e.clientY, 20, ['#fff6cf', '#ffd54a', '#ffffff']);
 });
-audio.autoplay(syncPlayer);
-syncPlayer();
+
+let discAngle = 0;
+let discSpeed = 0;
+function updateDisc(dt) {
+  const target = settings.music && audio.unlocked ? 200 : 0;
+  discSpeed += (target - discSpeed) * Math.min(1, dt * (target > discSpeed ? 2.5 : 1.4));
+  if (discSpeed < 0.5 && target === 0) discSpeed = 0;
+  discAngle = (discAngle + discSpeed * dt) % 360;
+  disc.style.transform = `rotate(${discAngle.toFixed(2)}deg)`;
+}
+
+audio.setSong(settings.song);
+songName.textContent = audio.songName;
+fitTitle();
+setMusic(settings.music);
 addEventListener('resize', fitTitle);
 
 const bubble = $('bubble');
@@ -665,6 +703,7 @@ function loop() {
 
   composer.render();
   cursor.update(dt);
+  updateDisc(dt);
 
   const gb = truck.gnome.bubble;
   if (gb && truck.group.visible) {

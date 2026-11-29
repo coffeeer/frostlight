@@ -236,7 +236,7 @@ export class AudioEngine {
     this.total = total;
     this.evIdx = 0;
     this.songStart = this.ctx.currentTime + 0.12;
-    this.onSong?.(this.song.name);
+    this.onSong?.(this.song.name, this.songIndex);
   }
 
   tick() {
@@ -272,48 +272,66 @@ export class AudioEngine {
     }
   }
 
-  toggleMusic() {
-    if (!this.ensure()) return false;
-    this.playing = !this.playing;
+  get songName() {
+    return SONGS[this.songIndex].name;
+  }
+
+  setSong(i) {
+    this.songIndex = ((i % SONGS.length) + SONGS.length) % SONGS.length;
+  }
+
+  play() {
+    if (this.playing || !this.ensure()) return;
+    this.playing = true;
     const now = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, now);
-    if (this.playing) {
-      this.musicBus.gain.linearRampToValueAtTime(0.9, now + 0.4);
-      this.startSong(this.songIndex);
-      this.timer = setInterval(() => this.tick(), 60);
-      this.tick();
-    } else {
-      this.musicBus.gain.linearRampToValueAtTime(0, now + 0.4);
-      clearInterval(this.timer);
-    }
-    return this.playing;
+    this.musicBus.gain.linearRampToValueAtTime(0.9, now + 0.4);
+    this.startSong(this.songIndex);
+    this.timer = setInterval(() => this.tick(), 60);
+    this.tick();
   }
 
-  /** Starts music right away; browsers may keep it silent until the first user gesture. */
-  autoplay(onUnlock) {
+  pause() {
+    if (!this.playing) return;
+    this.playing = false;
+    clearInterval(this.timer);
+    const now = this.ctx.currentTime;
+    this.musicBus.gain.cancelScheduledValues(now);
+    this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, now);
+    this.musicBus.gain.linearRampToValueAtTime(0, now + 0.25);
+  }
+
+  get unlocked() {
+    return this.ctx?.state === 'running';
+  }
+
+  /** Runs cb once audio may play; browsers block it until the first user gesture. */
+  whenUnlocked(cb) {
     if (!this.ensure()) return;
-    if (!this.playing) this.toggleMusic();
-    if (this.ctx.state === 'running') return;
+    if (this.unlocked) return cb();
+    const events = ['pointerdown', 'keydown', 'touchend'];
+    let done = false;
     const unlock = () => {
       this.ctx.resume().then(() => {
-        if (this.ctx.state !== 'running') return;
-        ['pointerdown', 'keydown', 'touchend'].forEach((e) => removeEventListener(e, unlock, true));
-        onUnlock?.();
+        if (done || !this.unlocked) return;
+        done = true;
+        events.forEach((e) => removeEventListener(e, unlock, true));
+        cb();
       });
     };
-    ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, unlock, true));
+    events.forEach((e) => addEventListener(e, unlock, true));
+    this.ctx.resume().then(() => this.unlocked && unlock());
   }
 
   get audible() {
-    return this.playing && this.ctx?.state === 'running';
+    return this.playing && this.unlocked;
   }
 
   nextSong() {
-    if (!this.ensure()) return;
     if (!this.playing) {
-      this.songIndex = (this.songIndex + 1) % SONGS.length;
-      this.toggleMusic();
+      this.setSong(this.songIndex + 1);
+      this.onSong?.(this.songName, this.songIndex);
       return;
     }
     const now = this.ctx.currentTime;

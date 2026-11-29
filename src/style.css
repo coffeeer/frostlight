@@ -698,11 +698,29 @@ body.custom-cursor * {
     transform: translateY(-14px);
   }
 }
-.disc {
+.deck {
+  --disc: 48px;
   position: relative;
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: calc(var(--disc) * 1.38);
+  height: var(--disc);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.deck:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.disc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--disc);
+  height: var(--disc);
   border-radius: 50%;
   background:
     radial-gradient(
@@ -721,8 +739,13 @@ body.custom-cursor * {
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.12),
     0 4px 14px rgba(0, 0, 0, 0.6);
-  animation: spin 3.2s linear infinite;
-  animation-play-state: paused;
+  transition: box-shadow 0.6s;
+  will-change: transform;
+}
+.deck:hover .disc {
+  box-shadow:
+    0 0 0 1px rgba(255, 231, 168, 0.45),
+    0 4px 14px rgba(0, 0, 0, 0.6);
 }
 .disc-label {
   position: absolute;
@@ -732,16 +755,45 @@ body.custom-cursor * {
   box-shadow: 0 0 10px rgba(242, 196, 109, 0.5);
 }
 .player.is-playing .disc {
-  animation-play-state: running;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.14),
     0 0 18px rgba(242, 196, 109, 0.35),
     0 4px 14px rgba(0, 0, 0, 0.6);
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+.tonearm {
+  position: absolute;
+  right: 0;
+  top: calc(var(--disc) * -0.04);
+  width: calc(var(--disc) * 0.42);
+  height: calc(var(--disc) * 0.96);
+  overflow: visible;
+  transform-origin: 50% 13%;
+  transform: rotate(6deg);
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+.player.arm-on .tonearm {
+  transform: rotate(32deg);
+}
+.arm-rod {
+  stroke: #e3e6ec;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.arm-weight {
+  fill: #9aa0a9;
+}
+.arm-head {
+  fill: var(--gold);
+}
+.arm-base {
+  fill: #2a2b31;
+  stroke: var(--gold);
+  stroke-width: 1.1;
+}
+.arm-pin {
+  fill: #e3e6ec;
 }
 .player-info {
   display: flex;
@@ -819,15 +871,14 @@ body.custom-cursor * {
   .player {
     display: grid;
     grid-template-columns: auto auto;
-    grid-template-areas: 'disc ctrls' 'info info';
+    grid-template-areas: 'deck ctrls' 'info info';
     gap: 6px 8px;
     padding: 6px;
     border-radius: 18px;
   }
-  .disc {
-    grid-area: disc;
-    width: 38px;
-    height: 38px;
+  .deck {
+    grid-area: deck;
+    --disc: 38px;
   }
   .player-ctrls {
     grid-area: ctrls;
@@ -853,9 +904,8 @@ body.custom-cursor * {
     padding: 5px 6px 5px 5px;
     gap: 8px;
   }
-  .disc {
-    width: 36px;
-    height: 36px;
+  .deck {
+    --disc: 36px;
   }
   .player-btn {
     width: 30px;
