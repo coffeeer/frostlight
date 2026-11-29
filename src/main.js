@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ChristmasTree } from './tree.js';
 import { SnowSystem } from './snow.js';
 import { Truck } from './truck.js';
+import { settings, saveSetting } from './settings.js';
 import { SnowmanManager, GiftManager } from './props.js';
 import { Particles3D } from './particles.js';
 import { MagicCursor } from './cursor.js';
@@ -223,18 +224,25 @@ function makeSlider(el, { value, onChange, format, step = 0.05 }) {
 }
 
 makeSlider($('snowSlider'), {
-  value: 0.4,
+  value: Math.max(0, Math.min(1, settings.snow)),
   format: (v) => Math.round(v * 100) + '%',
-  onChange: (v) => snow.setIntensity(v),
+  onChange: (v) => {
+    snow.setIntensity(v);
+    saveSetting('snow', v);
+  },
 });
 
 const MIN_LIGHTS = 150;
 const fmtCount = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n));
 const lightsFromV = (v) => Math.round(MIN_LIGHTS + v * v * (tree.maxLights - MIN_LIGHTS));
 makeSlider($('lightSlider'), {
-  value: Math.sqrt((Math.min(6000, tree.maxLights) - MIN_LIGHTS) / (tree.maxLights - MIN_LIGHTS)),
+  value: Math.sqrt((Math.max(MIN_LIGHTS, Math.min(settings.lights, tree.maxLights)) - MIN_LIGHTS) / (tree.maxLights - MIN_LIGHTS)),
   format: (v) => fmtCount(lightsFromV(v)),
-  onChange: (v) => tree.setLightCount(lightsFromV(v)),
+  onChange: (v) => {
+    const n = lightsFromV(v);
+    tree.setLightCount(n);
+    saveSetting('lights', n);
+  },
 });
 
 const LIGHT_MODES = [
@@ -243,11 +251,19 @@ const LIGHT_MODES = [
   ['steady', 'Đèn: Sáng đều'],
   ['off', 'Đèn: Tắt (lướt chuột để thắp)'],
 ];
-let lightIdx = 0;
-$('lightsBtn').addEventListener('click', (e) => {
-  lightIdx = (lightIdx + 1) % LIGHT_MODES.length;
+let lightIdx = Math.max(
+  0,
+  LIGHT_MODES.findIndex((m) => m[0] === settings.lightMode),
+);
+function applyLightMode() {
   tree.lightMode = LIGHT_MODES[lightIdx][0];
   $('lightsBtn').dataset.tip = LIGHT_MODES[lightIdx][1];
+  saveSetting('lightMode', LIGHT_MODES[lightIdx][0]);
+}
+applyLightMode();
+$('lightsBtn').addEventListener('click', (e) => {
+  lightIdx = (lightIdx + 1) % LIGHT_MODES.length;
+  applyLightMode();
   toast(LIGHT_MODES[lightIdx][1], 1500);
   audio.sparkle();
   cursor.burst(e.clientX, e.clientY, 24, ['#fff6cf', '#ffd54a', '#ff2a3d', '#3dff7a']);
