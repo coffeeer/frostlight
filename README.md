@@ -1,43 +1,51 @@
-# Giáng Sinh 3D
+# Frostlight
 
-Website Giáng sinh 3D tương tác: cây thông ghép từ hàng nghìn điểm sáng, tuyết rơi phủ dần mặt đất, xẻng xúc tuyết đổ lên xe tải do một chú lùn lái, nặn người tuyết, thả quà và nghe nhạc Giáng sinh trên máy hát đĩa.
+An interactive 3D Christmas scene in the browser. It has:
 
-## Tính năng
+- a tree made of thousands of light points;
+- snow that slowly covers the ground;
+- a shovel for loading snow into a truck driven by a little gnome;
+- snowmen to build and gifts to drop;
+- carols played on a record turntable.
 
-- **Cây thông điểm sáng** xoay chậm. Lướt chuột qua thì đèn sáng lên, kéo để xoay cây. Có 4 chế độ đèn và chỉnh được số điểm sáng.
-- **Tuyết rơi** chỉnh được lượng tuyết. Tuyết đọng dần trên mặt đất, chỗ nào xúc đi sẽ để lại vết.
-- **Xẻng**: xúc tuyết hoặc xúc luôn người tuyết, rồi bấm vào xe để đổ. Xe đầy sẽ tự chạy đi đổ tuyết rồi lùi về.
-- **Chú lùn lái xe**:
-  - biết vẫy tay, nhún nhảy, cười khi bị bấm vào;
-  - tự xuống xe sửa đèn pha bị hỏng;
-  - bấm còi khi phải chờ lâu, và nhảy xuống giậm chân nếu chờ quá lâu.
-- **Người tuyết** mỗi lần nặn một kiểu khác nhau: kích thước, số khối thân, mũ, khăn, mặt, tay đều ngẫu nhiên.
-- **Quà** rơi từ trên trời xuống và nảy trên mặt tuyết.
-- **Nhạc** được tổng hợp trực tiếp bằng Web Audio. Bấm vào đĩa than để phát hoặc dừng, cần đĩa sẽ đặt lên hoặc nhấc ra khỏi đĩa.
-- **Ghi nhớ cài đặt** (lượng tuyết, số điểm sáng, chế độ đèn, hướng dẫn, nhạc, bài hát), tải lại trang không bị mất.
-- Giao diện dùng được từ điện thoại đến máy tính.
+The on-screen text is in Vietnamese.
 
-## Phím tắt
+## Features
 
-| Phím    | Chức năng                                   |
-| ------- | ------------------------------------------- |
-| `1`–`4` | Đũa phép / Xẻng / Nặn người tuyết / Thả quà |
-| `M`     | Phát / dừng nhạc                            |
-| `H`     | Bật / tắt hướng dẫn                         |
+- **Light-point tree**: it rotates slowly. Lights brighten under the cursor, and you can drag to spin the tree. There are four light modes and an adjustable light count.
+- **Snowfall**: the amount is adjustable. Snow piles up on the ground and keeps the marks where you dig.
+- **Shovel**: scoop snow, or even snowmen, and click the truck to dump it. A full truck drives off, unloads and reverses back in.
+- **Gnome driver**:
+  - waves, hops and laughs when you poke him;
+  - climbs out to fix a broken headlight;
+  - honks when kept waiting, and stomps around if you wait too long.
+- **Snowmen**: every one is different. Size, body, hat, scarf, face and arms are randomized.
+- **Gifts**: they fall from the sky and bounce on the snow.
+- **Music**: synthesized live with Web Audio. Click the record to play or stop; the tonearm swings onto or off the disc.
+- **Saved settings**: snow amount, light count, light mode, hints, music and current song survive a reload.
+- **Responsive layout**: works from phones to desktop.
 
-## Công nghệ
+## Keyboard shortcuts
 
-- [three.js](https://threejs.org/) cho đồ họa 3D: shader point sprite, hiệu ứng bloom, bản đồ độ cao cho lớp tuyết.
-- [Vite](https://vitejs.dev/) để chạy dev và build.
-- Web Audio API cho nhạc và hiệu ứng âm thanh (không dùng file âm thanh nào).
-- ESLint và Prettier để kiểm tra và định dạng code.
+| Key     | Action                              |
+| ------- | ----------------------------------- |
+| `1`–`4` | Wand / Shovel / Snowman / Gift tool |
+| `M`     | Play / stop music                   |
+| `H`     | Show / hide hints                   |
 
-## Yêu cầu
+## Tech stack
 
-- Node.js 20 trở lên
-- pnpm 10 trở lên (dự án chỉ dùng pnpm)
+- [three.js](https://threejs.org/): point-sprite shaders, bloom post-processing and a snow heightfield.
+- [Vite](https://vitejs.dev/): dev server and build.
+- Web Audio API: all music and sound effects, with no audio files.
+- ESLint and Prettier: linting and formatting.
 
-## Cài đặt và chạy
+## Requirements
+
+- Node.js 20 or newer
+- pnpm 10 or newer (the project uses pnpm only)
+
+## Getting started
 
 ```bash
 pnpm install
@@ -47,9 +55,9 @@ pnpm install
 pnpm dev
 ```
 
-Mở http://localhost:5173.
+Then open http://localhost:5173.
 
-Build bản production vào thư mục `dist/`:
+To build for production into `dist/` and preview the build:
 
 ```bash
 pnpm build
@@ -61,41 +69,41 @@ pnpm preview
 
 ## Scripts
 
-| Lệnh                | Mô tả                                  |
-| ------------------- | -------------------------------------- |
-| `pnpm dev`          | Chạy server phát triển                 |
-| `pnpm build`        | Build production                       |
-| `pnpm preview`      | Xem thử bản build                      |
-| `pnpm lint`         | Kiểm tra code bằng ESLint              |
-| `pnpm lint:fix`     | Tự sửa lỗi ESLint                      |
-| `pnpm format`       | Định dạng code bằng Prettier           |
-| `pnpm format:check` | Kiểm tra định dạng                     |
-| `pnpm check`        | Chạy lint, kiểm tra định dạng và build |
+| Command             | Description                        |
+| ------------------- | ---------------------------------- |
+| `pnpm dev`          | Start the dev server               |
+| `pnpm build`        | Production build                   |
+| `pnpm preview`      | Serve the production build locally |
+| `pnpm lint`         | Lint with ESLint                   |
+| `pnpm lint:fix`     | Auto-fix lint issues               |
+| `pnpm format`       | Format with Prettier               |
+| `pnpm format:check` | Check formatting                   |
+| `pnpm check`        | Lint, format check and build       |
 
-## Cấu trúc thư mục
+## Project structure
 
 ```
-├── index.html          # Khung trang, menu, máy hát đĩa
-├── public/             # favicon
+├── index.html          # Page shell, tool dock, turntable player
+├── public/             # Favicon
 └── src/
-    ├── main.js         # Khởi tạo scene, giao diện, xử lý chuột/chạm, vòng lặp
-    ├── tree.js         # Cây thông điểm sáng, quả châu, tất, ngôi sao
-    ├── snow.js         # Tuyết rơi và lớp tuyết trên mặt đất
-    ├── props.js        # Người tuyết và hộp quà
-    ├── truck.js        # Xe chở tuyết
-    ├── gnome.js        # Chú lùn lái xe
-    ├── lines.js        # Câu thoại của chú lùn
-    ├── audio.js        # Nhạc và hiệu ứng âm thanh
-    ├── settings.js     # Lưu cài đặt người dùng
-    ├── cursor.js       # Con trỏ theo công cụ
-    ├── particles.js    # Hiệu ứng hạt lấp lánh
-    ├── icons.js        # Icon SVG
-    └── style.css       # Giao diện và responsive
+    ├── main.js         # Scene setup, UI wiring, input, main loop
+    ├── tree.js         # Light-point tree, baubles, stockings, star
+    ├── snow.js         # Falling snow and the snow ground
+    ├── props.js        # Snowmen and gift boxes
+    ├── truck.js        # Snow truck
+    ├── gnome.js        # Gnome driver
+    ├── lines.js        # Gnome speech lines
+    ├── audio.js        # Music and sound effects
+    ├── settings.js     # Persisted user settings
+    ├── cursor.js       # Tool cursor
+    ├── particles.js    # Sparkle particles
+    ├── icons.js        # SVG icons
+    └── style.css       # Styles and responsive layout
 ```
 
-## Ghi chú
+## Notes
 
-- Trình duyệt không cho phát âm thanh khi người dùng chưa tương tác với trang. Nhạc được bật sẵn và sẽ bắt đầu ở lần bấm, chạm hoặc gõ phím đầu tiên.
-- Cài đặt được lưu trong `localStorage` của trình duyệt với khoá `xmas3d.settings.v1`.
-- Các bài nhạc (Jingle Bells, We Wish You a Merry Christmas, Silent Night) đều là nhạc thuộc phạm vi công cộng.
-- Quy ước code cho người đóng góp (và cho Claude) nằm trong [CLAUDE.md](CLAUDE.md).
+- Browsers block audio until the user interacts with the page. Music is enabled by default and starts on the first click, tap or key press.
+- Settings are stored in `localStorage` under the key `xmas3d.settings.v1`.
+- The carols (Jingle Bells, We Wish You a Merry Christmas, Silent Night) are in the public domain.
+- Coding conventions for contributors and for Claude are in [CLAUDE.md](CLAUDE.md).

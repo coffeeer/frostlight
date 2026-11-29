@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Interactive 3D Christmas scene built with Vite and three.js (plain JavaScript, ES modules, no framework).
+Frostlight: an interactive 3D Christmas scene built with Vite and three.js (plain JavaScript, ES modules, no framework).
 
 ## Commands
 
@@ -40,6 +40,7 @@ Use **pnpm only**. Never run `npm` or `yarn`, and never commit a `package-lock.j
 ### Language
 
 - Everything in code is **English**: identifiers, comments, log messages, commit messages, file names.
+- Documentation (`README.md`, `CLAUDE.md`) is English too.
 - **Vietnamese is allowed only in text shown to users**: UI strings in `index.html`, toasts, hints, tooltips, `aria-label`s, and gnome lines in `src/lines.js`. Add new gnome lines to `LINES`, never inline in scripts.
 - ESLint rejects non-ASCII identifiers.
 
