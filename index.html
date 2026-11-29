@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Giáng Sinh 3D</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="Cây thông Noel 3D tương tác: tuyết rơi, xúc tuyết, nặn người tuyết, thả quà và nhạc Giáng sinh." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <canvas id="fx2d"></canvas>
+
+    <header class="title">
+      <h1>Merry Christmas</h1>
+      <p>Giáng Sinh An Lành</p>
+    </header>
+
+    <nav class="dock" id="dock" aria-label="Công cụ">
+      <div class="dock-group" role="toolbar">
+        <button class="dock-btn tool is-active" data-tool="wand" data-tip="Đũa phép" aria-label="Đũa phép"></button>
+        <button class="dock-btn tool" data-tool="shovel" data-tip="Xẻng xúc tuyết" aria-label="Xẻng xúc tuyết"></button>
+        <button class="dock-btn tool" data-tool="snowman" data-tip="Nặn người tuyết" aria-label="Nặn người tuyết"></button>
+        <button class="dock-btn tool" data-tool="gift" data-tip="Thả quà" aria-label="Thả quà"></button>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <div class="dock-sliders">
+        <div class="slider-ctrl" data-tip="Lượng tuyết rơi">
+          <span class="slider-ico snow-ico" id="snowIco"></span>
+          <div class="vslider" id="snowSlider" role="slider" aria-label="Lượng tuyết rơi" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+            <div class="vtrack"><div class="vfill"></div></div>
+            <div class="vthumb"></div>
+          </div>
+          <span class="vval">40%</span>
+        </div>
+        <div class="slider-ctrl light-ctrl" data-tip="Số điểm sáng trên cây">
+          <span class="slider-ico light-ico" id="lightIco"></span>
+          <div class="vslider" id="lightSlider" role="slider" aria-label="Số điểm sáng trên cây" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+            <div class="vtrack"><div class="vfill"></div></div>
+            <div class="vthumb"></div>
+          </div>
+          <span class="vval">2k</span>
+        </div>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <button class="dock-btn" id="lightsBtn" data-tip="Đèn: Lấp lánh" aria-label="Chế độ đèn"></button>
+    </nav>
+
+    <section class="player" id="player" aria-label="Nhạc Giáng sinh">
+      <div class="disc" id="disc" aria-hidden="true"><span class="disc-label"></span></div>
+      <div class="player-info">
+        <span class="player-tag" id="playerTag">Nhạc Giáng sinh</span>
+        <div class="player-title"><span id="songName">Jingle Bells</span></div>
+      </div>
+      <div class="player-ctrls">
+        <button class="player-btn" id="musicBtn" aria-label="Phát nhạc"></button>
+        <button class="player-btn" id="nextBtn" aria-label="Bài tiếp theo"></button>
+      </div>
+    </section>
+    <div class="toast" id="toast"></div>
+
+    <div class="trips" id="trips"></div>
+    <div class="bubble" id="bubble"></div>
+
+    <div id="cursor" aria-hidden="true">
+      <div class="cursor-ring"></div>
+      <div class="cursor-inner"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
