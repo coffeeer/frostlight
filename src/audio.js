@@ -1,7 +1,7 @@
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function freq(n) {
   const m = /^([A-G])([#b]?)(\d)$/.exec(n);
-  let s = NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  const s = NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
   const midi = 12 * (parseInt(m[3], 10) + 1) + s;
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
