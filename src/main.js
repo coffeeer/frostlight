@@ -9,6 +9,7 @@ import { ChristmasTree } from './tree.js';
 import { SnowSystem } from './snow.js';
 import { Truck } from './truck.js';
 import { settings, saveSetting } from './settings.js';
+import { QualityManager, guessLevel } from './quality.js';
 import { SnowmanManager, GiftManager } from './props.js';
 import { Particles3D } from './particles.js';
 import { MagicCursor } from './cursor.js';
@@ -16,7 +17,7 @@ import { AudioEngine } from './audio.js';
 import { ICONS } from './icons.js';
 
 const app = document.getElementById('app');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -41,7 +42,6 @@ scene.add(new THREE.HemisphereLight(0x3a4a70, 0x050505, 0.6));
 const moon = new THREE.DirectionalLight(0xaec4ff, 0.75);
 moon.position.set(-9, 16, 8);
 moon.castShadow = true;
-moon.shadow.mapSize.setScalar(Math.min(innerWidth, innerHeight) < 600 ? 1024 : 2048);
 moon.shadow.camera.left = -16;
 moon.shadow.camera.right = 16;
 moon.shadow.camera.top = 16;
@@ -53,6 +53,27 @@ scene.add(moon);
 const rim = new THREE.DirectionalLight(0xff9a6a, 0.35);
 rim.position.set(10, 6, -10);
 scene.add(rim);
+
+function isSmallScreen() {
+  return Math.min(innerWidth, innerHeight) < 600 || matchMedia('(pointer: coarse)').matches;
+}
+
+const quality = new QualityManager(settings.quality >= 0 ? settings.quality : guessLevel(renderer), (_, level) => {
+  saveSetting('quality', level);
+  applyShadows();
+  layout();
+});
+
+function applyShadows() {
+  const size = Math.min(quality.current.shadow, isSmallScreen() ? 1024 : 2048);
+  moon.castShadow = size > 0;
+  if (size > 0 && moon.shadow.mapSize.x !== size) {
+    moon.shadow.mapSize.setScalar(size);
+    moon.shadow.map?.dispose();
+    moon.shadow.map = null;
+  }
+}
+applyShadows();
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -566,13 +587,14 @@ function layout() {
   const w = innerWidth;
   const h = innerHeight;
   const aspect = w / h;
-  const small = Math.min(w, h) < 600 || matchMedia('(pointer: coarse)').matches;
+  const small = isSmallScreen();
   const shortScreen = h <= 560;
 
-  const pr0 = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
+  const q = quality.current;
+  const pr0 = Math.min(devicePixelRatio || 1, small ? 1.5 : 2, q.pixelRatio);
   renderer.setPixelRatio(pr0);
   composer.setPixelRatio(pr0);
-  snow.quality = small ? 0.55 : 1;
+  snow.quality = q.snow * (small ? 0.7 : 1);
 
   camera.aspect = aspect;
   const dist = Math.max(19, 11.5 / aspect + 3) + (shortScreen ? 2 : 0);
@@ -621,7 +643,9 @@ const tmpV = new THREE.Vector3();
 let hoverEmitT = 0;
 
 function loop() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
+  quality.sample(rawDt);
   const t = clock.elapsedTime;
 
   if (pointerIn) parallax.lerp(ndc, Math.min(1, dt * 2));
@@ -730,4 +754,4 @@ function loop() {
 }
 loop();
 
-if (import.meta.env.DEV) window.__xmas = { snow, truck, tree, snowmen, gifts, audio, bloom, sparkles, puffs };
+if (import.meta.env.DEV) window.__xmas = { snow, truck, tree, snowmen, gifts, audio, bloom, sparkles, puffs, quality, renderer, composer };

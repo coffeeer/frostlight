@@ -12,7 +12,7 @@ const SPAWN_TOP = 17;
 export class SnowSystem {
   constructor(scene) {
     this.scene = scene;
-    this.intensity = 0.4;
+    this.intensity = 0;
     this.quality = 1;
     this.wind = 0.15;
     this.heights = new Float32Array((N + 1) * (N + 1));
@@ -43,6 +43,8 @@ export class SnowSystem {
     this.fSpeed = new Float32Array(MAX_FLAKES);
     this.fPhase = new Float32Array(MAX_FLAKES);
     this.fAlive = new Uint8Array(MAX_FLAKES);
+    this.fAlpha = new Float32Array(MAX_FLAKES);
+    this.span = 0;
     const sizes = new Float32Array(MAX_FLAKES);
     for (let i = 0; i < MAX_FLAKES; i++) {
       this.fp[i * 3 + 1] = -1000;
@@ -53,17 +55,19 @@ export class SnowSystem {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.fp, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    g.setAttribute('alpha', new THREE.BufferAttribute(this.fAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setDrawRange(0, 0);
     this.flakeGeo = g;
     this.flakeMat = new THREE.ShaderMaterial({
       uniforms: { uScale: { value: 400 } },
       vertexShader: `
-        attribute float size; uniform float uScale; varying float vA;
+        attribute float size; attribute float alpha; uniform float uScale; varying float vA;
         void main(){
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
           float dz = -mv.z;
           gl_PointSize = clamp(size * uScale / max(dz, 0.1), 0.0, 9.0);
-          vA = smoothstep(2.0, 6.0, dz) * (1.0 - smoothstep(30.0, 55.0, dz));
+          vA = alpha * smoothstep(2.0, 6.0, dz) * (1.0 - smoothstep(30.0, 55.0, dz));
         }`,
       fragmentShader: `
         varying float vA;
@@ -86,6 +90,7 @@ export class SnowSystem {
     this.fp[i3] = (Math.random() * 2 - 1) * 19;
     this.fp[i3 + 1] = anywhere ? Math.random() * SPAWN_TOP : SPAWN_TOP + Math.random() * 4;
     this.fp[i3 + 2] = -15 + Math.random() * 31;
+    this.fAlpha[i] = anywhere ? 0 : 1;
   }
 
   setIntensity(v) {
@@ -334,19 +339,27 @@ export class SnowSystem {
     this.groundGeo.computeVertexNormals();
   }
 
+  /** Snow builds up to a depth that follows the snowfall slider and slowly melts back when it is lowered. */
   accumulate(dt) {
     const rate = 0.0048 * this.intensity * this.intensity * dt;
-    if (rate <= 0) return;
+    const level = 0.3 + 0.7 * Math.min(1, this.intensity / 0.4);
+    const melt = 0.05 * dt;
     const h = this.heights;
     const c = this.cover;
+    let changed = false;
     for (let i = 0; i < h.length; i++) {
-      const cap = HMAX * Math.min(1, c[i] * 1.6);
-      if (h[i] < cap) {
-        const v = h[i] + rate * c[i];
-        h[i] = v > cap ? cap : v;
+      const cap = HMAX * Math.min(1, c[i] * 1.6) * level;
+      const v = h[i];
+      if (v > cap) {
+        h[i] = Math.max(cap, v - melt);
+        changed = true;
+      } else if (rate > 0 && v < cap) {
+        const nv = v + rate * c[i];
+        h[i] = nv > cap ? cap : nv;
+        changed = true;
       }
     }
-    this.dirty = true;
+    if (changed) this.dirty = true;
   }
 
   update(dt, t) {
@@ -356,26 +369,40 @@ export class SnowSystem {
     const dep = 0.0022;
     this.accumulate(dt);
     const windX = this.wind + Math.sin(t * 0.15) * 0.25;
-    for (let i = 0; i < MAX_FLAKES; i++) {
+    const alpha = this.fAlpha;
+    const span = Math.max(target, this.span);
+    let last = 0;
+    for (let i = 0; i < span; i++) {
       const i3 = i * 3;
       if (!this.fAlive[i]) {
         if (i < target) {
           this.fAlive[i] = 1;
           this.spawn(i, false);
+          last = i + 1;
         }
         continue;
       }
+      if (i >= target) {
+        alpha[i] -= dt * 2;
+        if (alpha[i] <= 0) {
+          this.fAlive[i] = 0;
+          fp[i3 + 1] = -1000;
+          continue;
+        }
+      } else if (alpha[i] < 1) {
+        alpha[i] = Math.min(1, alpha[i] + dt * 1.5);
+      }
+      last = i + 1;
       const ph = this.fPhase[i];
       const sp = this.fSpeed[i];
       fp[i3] += (Math.sin(t * 0.7 + ph) * 0.35 + windX) * dt;
       fp[i3 + 1] -= sp * dt;
       fp[i3 + 2] += Math.cos(t * 0.5 + ph * 1.3) * 0.25 * dt;
-      const x = fp[i3];
-      const z = fp[i3 + 2];
       const y = fp[i3 + 1];
       if (y < 1.6) {
-        const gh = this.heightAtCell(x, z);
-        if (y <= gh) {
+        const x = fp[i3];
+        const z = fp[i3 + 2];
+        if (y <= this.heightAtCell(x, z)) {
           const rr = x * x + z * z;
           const cover = rr < 4.5 ? 0.25 : rr < 9 ? 0.6 : 1;
           this.deposit(x, z, dep * cover);
@@ -387,7 +414,10 @@ export class SnowSystem {
         }
       }
     }
+    this.span = last;
+    this.flakeGeo.setDrawRange(0, last);
     this.flakeGeo.attributes.position.needsUpdate = true;
+    this.flakeGeo.attributes.alpha.needsUpdate = true;
 
     this.relaxTimer += dt;
     if (this.relaxTimer > 0.12) {

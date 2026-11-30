@@ -7,6 +7,7 @@ const DEFAULTS = {
   hints: true,
   music: true,
   song: 0,
+  quality: -1,
 };
 
 function load() {
