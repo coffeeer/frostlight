@@ -22,8 +22,9 @@ Use **pnpm only**. Never run `npm` or `yarn`, and never commit a `package-lock.j
 | File               | Responsibility                                                             |
 | ------------------ | -------------------------------------------------------------------------- |
 | `src/main.js`      | Renderer, bloom, camera/layout, UI wiring, input, main loop                |
-| `src/tree.js`      | Light-point tree (GPU point sprites), ornaments, stockings, star           |
+| `src/tree.js`      | Particle tree with star-spiral intro, light ribbon, ornaments, star        |
 | `src/snow.js`      | Falling flakes and the snow-ground heightfield (`dig`, `deposit`, `relax`) |
+| `src/sky.js`       | Night sky dome: aurora curtains, stars, distant mountain ridge             |
 | `src/props.js`     | Randomized snowmen and gift boxes                                          |
 | `src/truck.js`     | Snow truck: reverse-in / drive-out cycle, lights, load, gnome timers       |
 | `src/gnome.js`     | Gnome driver; behaviours are generator scripts (`*fixLightScript`, …)      |
@@ -79,7 +80,7 @@ UI changes must work at these sizes, with no horizontal scroll and nothing overl
 
 ### Debugging
 
-In dev builds `window.__xmas` exposes `snow`, `truck`, `tree`, `snowmen`, `gifts`, `audio`, `bloom`, `sparkles`, `puffs`.
+In dev builds `window.__xmas` exposes `sky`, `snow`, `truck`, `tree`, `snowmen`, `gifts`, `audio`, `bloom`, `sparkles`, `puffs`.
 
 ### Git
 

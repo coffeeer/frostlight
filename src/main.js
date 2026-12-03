@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { ChristmasTree } from './tree.js';
 import { SnowSystem } from './snow.js';
+import { Sky, HORIZON } from './sky.js';
 import { Truck } from './truck.js';
 import { settings, saveSetting } from './settings.js';
 import { QualityManager, guessLevel } from './quality.js';
@@ -27,8 +28,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x000000);
-scene.fog = new THREE.FogExp2(0x000000, 0.028);
+scene.background = HORIZON.clone();
+scene.fog = new THREE.FogExp2(HORIZON, 0.022);
+const sky = new Sky(scene);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -38,7 +40,7 @@ const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 20
 const camBase = new THREE.Vector3(0, 5.2, 19);
 const camLook = new THREE.Vector3(0, 4.3, 0);
 
-scene.add(new THREE.HemisphereLight(0x3a4a70, 0x050505, 0.6));
+scene.add(new THREE.HemisphereLight(0x3a5a9a, 0x06101f, 0.7));
 const moon = new THREE.DirectionalLight(0xaec4ff, 0.75);
 moon.position.set(-9, 16, 8);
 moon.castShadow = true;
@@ -50,7 +52,7 @@ moon.shadow.camera.far = 50;
 moon.shadow.bias = -0.0005;
 moon.shadow.normalBias = 0.03;
 scene.add(moon);
-const rim = new THREE.DirectionalLight(0xff9a6a, 0.35);
+const rim = new THREE.DirectionalLight(0x5fd8c0, 0.3);
 rim.position.set(10, 6, -10);
 scene.add(rim);
 
@@ -718,6 +720,7 @@ function loop() {
   truck.setHighlight(tool === 'shovel' && shovelLoad > 0.01);
 
   snow.update(dt, t);
+  sky.update(t);
   truck.update(dt, t, { lookAt: pointerIn && lastGround ? lastGround : null });
   updateChunks(dt);
   snowmen.update(dt, t);
@@ -754,4 +757,4 @@ function loop() {
 }
 loop();
 
-if (import.meta.env.DEV) window.__xmas = { snow, truck, tree, snowmen, gifts, audio, bloom, sparkles, puffs, quality, renderer, composer };
+if (import.meta.env.DEV) window.__xmas = { sky, snow, truck, tree, snowmen, gifts, audio, bloom, sparkles, puffs, quality, renderer, composer };

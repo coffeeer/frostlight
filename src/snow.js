@@ -166,9 +166,10 @@ export class SnowSystem {
             vec3 cell = floor(vWPos * 26.0);
             float g = h31(cell);
             float tw = 0.5 + 0.5 * sin(uTime * 2.5 + g * 80.0);
-            float snowAmt = smoothstep(0.3, 0.6, vColor.g);
+            float snowAmt = smoothstep(0.2, 0.6, vColor.b);
             totalEmissiveRadiance += vec3(0.85, 0.92, 1.0) * step(0.982, g) * tw * snowAmt * 2.2;
-            totalEmissiveRadiance += vec3(0.02, 0.03, 0.05) * snowAmt;
+            totalEmissiveRadiance += vec3(0.02, 0.05, 0.11) * snowAmt;
+            totalEmissiveRadiance += vec3(0.6, 0.8, 1.0) * step(0.99, g) * tw * (1.0 - snowAmt) * 1.4;
           }`,
         );
     };
@@ -176,15 +177,15 @@ export class SnowSystem {
     this.ground.receiveShadow = true;
     this.scene.add(this.ground);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x06070a, roughness: 1 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x0a1a34, roughness: 0.35, metalness: 0.4 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.02;
     floor.receiveShadow = true;
     this.scene.add(floor);
 
-    this.groundColor = new THREE.Color(0x07080c);
-    this.snowColor = new THREE.Color(0x9fb0c9);
-    this.snowShade = new THREE.Color(0x7d90b0);
+    this.groundColor = new THREE.Color(0x0b1c38);
+    this.snowColor = new THREE.Color(0x8fbaf0);
+    this.snowShade = new THREE.Color(0x4a74b4);
     this.updateGroundMesh(true);
   }
 
