@@ -103,5 +103,9 @@ In dev builds `window.__xmas` exposes `sky`, `snow`, `truck`, `tree`, `snowmen`,
 
 ### Git
 
-- Commit only when asked. Keep commits small and focused, one feature or concern each, with an imperative English subject line.
+- Commit only when asked. Keep commits small and focused, one feature or concern each.
+- Subject lines follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, with a lowercase imperative English summary and no trailing period, e.g. `feat(tree): add bouncing star intro`.
+  - Types: `feat` (new behaviour), `fix` (bug fix), `perf` (performance), `refactor` (no behaviour change), `style` (formatting only), `docs`, `test`, `build`, `ci`, `chore` (tooling, config, housekeeping).
+  - Scope is optional and names the area touched: `tree`, `sky`, `snow`, `truck`, `props`, `audio`, `ui`, `player`, `input`, `settings`, `cursor`, `deploy`. Omit it when a change spans the whole project.
+  - Mark breaking changes with `!` after the type or scope (e.g. `feat(settings)!: …`) and explain them in the body.
 - Never commit `dist/`, `node_modules/`, `.claude/` or tool output folders.
