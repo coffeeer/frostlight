@@ -1,4 +1,4 @@
-import { CURSORS } from './icons.js';
+import { CURSORS } from '../ui/icons.js';
 
 const SIZE = 60;
 const PALETTES = {

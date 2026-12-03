@@ -19,22 +19,39 @@ Use **pnpm only**. Never run `npm` or `yarn`, and never commit a `package-lock.j
 
 ## Project map
 
-| File               | Responsibility                                                             |
-| ------------------ | -------------------------------------------------------------------------- |
-| `src/main.js`      | Renderer, bloom, camera/layout, UI wiring, input, main loop                |
-| `src/tree.js`      | Particle tree with star-spiral intro, light ribbon, ornaments, star        |
-| `src/snow.js`      | Falling flakes and the snow-ground heightfield (`dig`, `deposit`, `relax`) |
-| `src/sky.js`       | Night sky dome: aurora curtains, stars, distant mountain ridge             |
-| `src/props.js`     | Randomized snowmen and gift boxes                                          |
-| `src/truck.js`     | Snow truck: reverse-in / drive-out cycle, lights, load, gnome timers       |
-| `src/gnome.js`     | Gnome driver; behaviours are generator scripts (`*fixLightScript`, …)      |
-| `src/lines.js`     | Gnome speech lines (Vietnamese) and the non-repeating `LineBag`            |
-| `src/audio.js`     | Web Audio synth: carols, sound effects, autoplay unlock                    |
-| `src/settings.js`  | User preferences persisted in `localStorage`                               |
-| `src/cursor.js`    | Custom tool cursor and 2D sparkle overlay                                  |
-| `src/particles.js` | 3D particle bursts                                                         |
-| `src/icons.js`     | Inline SVG icons and cursor artwork                                        |
-| `src/style.css`    | All styling, including responsive breakpoints                              |
+`src/main.js` is the composition root: it builds every module, wires them together and runs the main loop. Everything else lives in a feature folder.
+
+| Path                       | Responsibility                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `src/core/stage.js`        | Renderer, scene, fog, lights, camera, bloom post-processing                      |
+| `src/core/layout.js`       | Viewport fitting: camera offset for the dock, render size, truck parking spot    |
+| `src/core/quality.js`      | Adaptive render quality driven by frame rate                                     |
+| `src/core/settings.js`     | User preferences persisted in `localStorage`                                     |
+| `src/core/math.js`         | Shared helpers: `rand`, `pick`, `clamp01`, easing curves                         |
+| `src/world/tree/`          | Particle tree, split by concern (see below)                                      |
+| `src/world/sky.js`         | Night sky dome: aurora curtains, stars, distant mountain ridge                   |
+| `src/world/snow.js`        | Falling flakes and the snow-ground heightfield (`dig`, `deposit`, `relax`)       |
+| `src/world/props.js`       | Randomized snowmen and gift boxes                                                |
+| `src/world/chunks.js`      | Snow chunks tossed from the shovel into the truck                                |
+| `src/world/truck/`         | Snow truck (`truck.js`), gnome driver (`gnome.js`), speech lines (`lines.js`)    |
+| `src/input/interaction.js` | Tools, pointer and keyboard input, shovelling, wand effects                      |
+| `src/ui/`                  | DOM UI: `dom.js` (`$`, `toast`), hints, sliders, controls, player, bubble, icons |
+| `src/fx/`                  | 3D particles, custom cursor, shared particle color palettes                      |
+| `src/audio/audio.js`       | Web Audio synth: carols, sound effects, autoplay unlock                          |
+| `src/style.css`            | All styling, including responsive breakpoints                                    |
+
+Tree modules in `src/world/tree/`:
+
+| File           | Responsibility                                                             |
+| -------------- | -------------------------------------------------------------------------- |
+| `tree.js`      | `ChristmasTree`: public API used by `main.js`; composes the parts below    |
+| `timeline.js`  | Intro timing constants and the star's hop choreography                     |
+| `intro.js`     | Opening sequence: fall, bounces, spiral ribbon, floor rings, star trail    |
+| `lights.js`    | GPU point-sprite light tree (ice → evergreen colors, rise, hover, ripples) |
+| `ornaments.js` | Crystal and gold ornaments with spring swing                               |
+| `star.js`      | Treetop star mesh, glow sprites and lights                                 |
+| `shape.js`     | Tree silhouette (`TIERS`, `TREE_TOP`, `surfaceRadius`, `rimPoint`)         |
+| `textures.js`  | Canvas-drawn glow, ray and flare textures                                  |
 
 ## Rules
 
@@ -42,7 +59,7 @@ Use **pnpm only**. Never run `npm` or `yarn`, and never commit a `package-lock.j
 
 - Everything in code is **English**: identifiers, comments, log messages, commit messages, file names.
 - Documentation (`README.md`, `CLAUDE.md`) is English too.
-- **Vietnamese is allowed only in text shown to users**: UI strings in `index.html`, toasts, hints, tooltips, `aria-label`s, and gnome lines in `src/lines.js`. Add new gnome lines to `LINES`, never inline in scripts.
+- **Vietnamese is allowed only in text shown to users**: UI strings in `index.html`, toasts, hints, tooltips, `aria-label`s, and gnome lines in `src/world/truck/lines.js`. Add new gnome lines to `LINES`, never inline in scripts.
 - ESLint rejects non-ASCII identifiers.
 
 ### Comments
@@ -54,6 +71,8 @@ Use **pnpm only**. Never run `npm` or `yarn`, and never commit a `package-lock.j
 
 - Formatting is owned by Prettier (`.prettierrc`); do not hand-format. ESLint rules live in `eslint.config.js`.
 - Prefer `const`; no `var`; use `===` (except `== null`).
+- Use the helpers in `src/core/math.js` instead of redefining `rand`, `clamp01` or easing curves, and the color arrays in `src/fx/palette.js` for repeated particle palettes.
+- Keep `main.js` as wiring only: new behaviour goes in a module under the matching folder.
 - Do not add dependencies unless clearly necessary; ask first.
 
 ### three.js conventions
@@ -71,7 +90,7 @@ Use **pnpm only**. Never run `npm` or `yarn`, and never commit a `package-lock.j
 
 ### Settings
 
-- New persisted preferences go into `DEFAULTS` in `src/settings.js` and are written with `saveSetting(key, value)`.
+- New persisted preferences go into `DEFAULTS` in `src/core/settings.js` and are written with `saveSetting(key, value)`.
 - If the stored shape changes incompatibly, bump the storage key version.
 
 ### Responsive layout

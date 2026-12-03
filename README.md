@@ -83,22 +83,23 @@ pnpm preview
 ## Project structure
 
 ```
-├── index.html          # Page shell, tool dock, turntable player
-├── public/             # Favicon
+├── index.html              # Page shell, tool dock, turntable player
+├── public/                 # Favicon
 └── src/
-    ├── main.js         # Scene setup, UI wiring, input, main loop
-    ├── tree.js         # Light-point tree, baubles, stockings, star
-    ├── snow.js         # Falling snow and the snow ground
-    ├── props.js        # Snowmen and gift boxes
-    ├── truck.js        # Snow truck
-    ├── gnome.js        # Gnome driver
-    ├── lines.js        # Gnome speech lines
-    ├── audio.js        # Music and sound effects
-    ├── settings.js     # Persisted user settings
-    ├── cursor.js       # Tool cursor
-    ├── particles.js    # Sparkle particles
-    ├── icons.js        # SVG icons
-    └── style.css       # Styles and responsive layout
+    ├── main.js             # Composition root and main loop
+    ├── core/               # Renderer/stage, layout, quality, settings, math helpers
+    ├── world/
+    │   ├── tree/           # Particle tree: intro, lights, ornaments, star, shape
+    │   ├── truck/          # Snow truck, gnome driver, speech lines
+    │   ├── sky.js          # Aurora sky dome
+    │   ├── snow.js         # Falling snow and the snow ground
+    │   ├── props.js        # Snowmen and gift boxes
+    │   └── chunks.js       # Shovelled snow chunks
+    ├── input/              # Tools, pointer and keyboard interaction
+    ├── ui/                 # Hints, sliders, controls, player, speech bubble, icons
+    ├── fx/                 # Particles, cursor, particle palettes
+    ├── audio/              # Music and sound effects
+    └── style.css           # Styles and responsive layout
 ```
 
 ## Notes

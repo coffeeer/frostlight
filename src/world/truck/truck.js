@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Gnome } from './gnome.js';
-
-const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-const easeIn = (t) => t * t * t;
-const rand = (a, b) => a + Math.random() * (b - a);
+import { rand, easeInCubic as easeIn, easeOutCubic as easeOut } from '../../core/math.js';
 
 // waiting this long (s) without receiving snow makes the gnome honk, then stomp
 const HONK_AFTER = 22;

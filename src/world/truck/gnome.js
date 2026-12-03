@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { LineBag } from './lines.js';
+import { rand, easeInOutQuad as ease } from '../../core/math.js';
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Positions in the truck's local space: front is +x, the camera side is -z.
