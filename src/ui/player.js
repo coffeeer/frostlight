@@ -5,7 +5,6 @@ import { ICONS } from './icons.js';
 
 const NEEDLE_DROP_MS = 720;
 
-/** The turntable music player: deck toggle, next button, spinning disc. */
 export function createPlayer({ audio, cursor }) {
   const player = $('player');
   const deck = $('deck');

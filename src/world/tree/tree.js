@@ -11,11 +11,8 @@ const WARM_LIGHT = new THREE.Color(0xffe2b8);
 
 export { TREE_TOP };
 
-/**
- * The particle Christmas tree: light points, ornaments, the star and the
- * opening sequence. Set `groundAt(x, z)` to let the intro land on the snow and
- * `onLand(worldPoint, strength)` to react to each landing.
- */
+// Set `groundAt(x, z)` so the intro lands on the snow surface, and
+// `onLand(worldPoint, strength)` to react to each landing.
 export class ChristmasTree {
   constructor() {
     this.group = new THREE.Group();
@@ -51,6 +48,10 @@ export class ChristmasTree {
     hitGeo.translate(0, 0.6 + (TREE_TOP - 0.6) / 2, 0);
     this.hitMesh = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }));
     this.group.add(this.hitMesh);
+  }
+
+  get formed() {
+    return this.intro.formed;
   }
 
   get maxLights() {
@@ -91,19 +92,21 @@ export class ChristmasTree {
     this.mouseSpeed = speed;
   }
 
-  update(dt, t) {
+  // `introDt` is wall-clock time so the opening keeps its pace on slow devices.
+  update(dt, t, introDt = dt) {
     const intro = this.intro;
     this.spin *= Math.pow(0.12, dt);
     this.group.rotation.y += (this.baseSpeed * intro.spinUp + this.spin) * dt;
-    intro.update(dt, t);
+    intro.update(introDt, t);
     this.star.group.position.copy(intro.starPos);
     this.star.group.scale.copy(intro.starScale);
     this.innerLight.color.copy(ICE_LIGHT).lerp(WARM_LIGHT, intro.green);
 
     this.hoverAmt += (this.hoverTarget - this.hoverAmt) * Math.min(1, dt * 8);
 
-    for (const r of this.ripples) r.t += dt;
-    this.ripples = this.ripples.filter((r) => r.t < RIPPLE_LIFE);
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      if ((this.ripples[i].t += dt) >= RIPPLE_LIFE) this.ripples.splice(i, 1);
+    }
     this.lights.update(t, intro.t, intro.green, this.lightMode, this.hoverLocal, this.hoverAmt, this.ripples);
     this.ornaments.update(dt, intro.t, this.hoverLocal, this.hoverAmt, this.mouseSpeed, this.spin);
     this.star.update(dt, t, this.group.rotation.y, this.hoverAmt);

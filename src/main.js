@@ -114,7 +114,7 @@ function loop() {
   camera.lookAt(camLook);
 
   input.update(dt);
-  tree.update(dt, t);
+  tree.update(dt, t, Math.min(rawDt, 0.25));
   snow.update(dt, t);
   sky.update(t);
   truck.update(dt, t, { lookAt: input.lookTarget() });

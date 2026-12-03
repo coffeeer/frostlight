@@ -4,10 +4,7 @@ export function isSmallScreen() {
   return Math.min(innerWidth, innerHeight) < 600 || matchMedia('(pointer: coarse)').matches;
 }
 
-/**
- * Fits the camera, render size and truck parking spot to the viewport and the
- * dock. `scalables` get the pixel-per-unit scale their point sprites need.
- */
+// `scalables` receive the pixels-per-world-unit factor their point sprites size by.
 export function createLayout({ stage, quality, camBase, camLook, dock, snow, truck, scalables }) {
   const { renderer, composer, bloom, camera } = stage;
 

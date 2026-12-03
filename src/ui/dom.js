@@ -1,6 +1,6 @@
 export const $ = (id) => document.getElementById(id);
 
-/** Restarts a CSS animation by removing and re-adding its class. */
+// Reading offsetWidth forces a reflow, so re-adding the class restarts its animation.
 export function replayClass(el, cls) {
   el.classList.remove(cls);
   void el.offsetWidth;

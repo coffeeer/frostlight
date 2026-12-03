@@ -3,7 +3,6 @@ import { $, replayClass } from './dom.js';
 
 const _v = new THREE.Vector3();
 
-/** The gnome's speech bubble, pinned above its head in screen space. */
 export function createBubble() {
   const bubble = $('bubble');
 

@@ -12,7 +12,6 @@ const LIGHT_MODES = [
 
 const fmtCount = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n));
 
-/** Snow amount slider, tree light-count slider and the light-mode button. */
 export function setupControls({ snow, tree, audio, cursor }) {
   makeSlider($('snowSlider'), {
     value: Math.max(0, Math.min(1, settings.snow)),

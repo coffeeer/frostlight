@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { SNOW_PUFF } from '../fx/palette.js';
 
-/** Snow chunks tossed from the shovel into the truck bed. */
 export class SnowChunks {
   constructor(scene, truck, puffs) {
     this.scene = scene;

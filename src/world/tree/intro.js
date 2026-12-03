@@ -11,11 +11,8 @@ const _up = new THREE.Vector3(0, 1, 0);
 const easeOut = (x) => easeOutCubic(clamp01(x));
 const easeBack = (x) => easeOutBack(clamp01(x));
 
-/**
- * The opening sequence: the star falls, bounces, hops, then spirals up the
- * tree drawing a light ribbon. Each frame it publishes where the star is
- * (`starPos`, `starScale`, tree-local) and how far the tree has turned green.
- */
+// Each frame the intro publishes where the star is (`starPos`, `starScale`,
+// tree-local) and how far the tree has turned green (`green`).
 export class TreeIntro {
   constructor(tree, { groundAt, onLand }) {
     this.tree = tree;
@@ -38,6 +35,10 @@ export class TreeIntro {
     tree.add(this.rig);
     this.buildRibbon();
     this.buildFx();
+  }
+
+  get formed() {
+    return this.t > T_TOP;
   }
 
   get spinUp() {
@@ -146,6 +147,8 @@ export class TreeIntro {
         }`,
       transparent: true,
       depthWrite: false,
+      // Uneven snow around the landing spot would otherwise hide parts of the ring.
+      depthTest: false,
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     });
@@ -232,6 +235,9 @@ export class TreeIntro {
     this.t += dt;
     const it = this.t;
     const rp = this._rigPos;
+    // Until the spiral starts, cancel any drag-spin so the hops stay on the
+    // camera-facing spots whose snow heights plan() measured.
+    if (it < T_SPIRAL_START) this.rig.rotation.y = -this.tree.rotation.y;
 
     while (this.landed < this.hops.length && it >= this.hops[this.landed].start + this.hops[this.landed].dur) {
       this.land(this.hops[this.landed]);

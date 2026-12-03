@@ -12,12 +12,10 @@ const FIREWORK_PALETTES = [
 ];
 
 const _v = new THREE.Vector3();
-const _up = (y) => new THREE.Vector3(0, y, 0);
+const _puffPos = new THREE.Vector3();
+const _puffDir = new THREE.Vector3(0, 1.6, 0);
+const up = (y) => new THREE.Vector3(0, y, 0);
 
-/**
- * Tools, pointer and keyboard input: hovering and spinning the tree, wand
- * magic, shovelling snow into the truck, building snowmen and dropping gifts.
- */
 export function createInteraction({ canvas, camera, world, fx, ui }) {
   const { tree, snow, truck, snowmen, gifts, chunks } = world;
   const { sparkles, puffs, audio, cursor } = fx;
@@ -59,7 +57,7 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
     }
     if (state.lastGround)
       sparkles.emit({
-        position: state.lastGround.clone().add(_up(0.3)),
+        position: state.lastGround.clone().add(up(0.3)),
         count: 40,
         speed: 3,
         colors: ['#ffe7a8', '#ffffff', '#cfe6ff'],
@@ -93,9 +91,13 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
     raycaster.setFromCamera(ndc, camera);
   }
 
+  function hitTree() {
+    return tree.formed ? raycaster.intersectObject(tree.hitMesh, false)[0] : undefined;
+  }
+
   function probe() {
     raycaster.setFromCamera(ndc, camera);
-    const th = raycaster.intersectObject(tree.hitMesh, false)[0];
+    const th = hitTree();
     state.hoverTreeLocal = th ? tree.group.worldToLocal(th.point.clone()) : null;
     state.lastGround = snow.groundPoint(raycaster.ray, new THREE.Vector3());
     state.overTruck = !!truck.hit(raycaster);
@@ -116,7 +118,7 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
       return;
     }
     const hit = truck.hit(raycaster);
-    const from = hit ? hit.point.clone().add(_up(1.4)) : truck.bedWorld().add(_up(1.5));
+    const from = hit ? hit.point.clone().add(up(1.4)) : truck.bedWorld().add(up(1.5));
     chunks.launch(from, state.shovelLoad);
     truck.gnome.react('dump', 0.4);
     state.shovelLoad = 0;
@@ -150,7 +152,7 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
     } else if (gf) {
       gifts.jiggle(gf);
       sparkles.emit({
-        position: gf.g.position.clone().add(_up(0.6)),
+        position: gf.g.position.clone().add(up(0.6)),
         count: 40,
         speed: 3,
         colors: ['#ffe7a8', '#ffffff', '#ff6b7d'],
@@ -240,7 +242,7 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
     state.mouseSpeed *= Math.pow(0.02, dt);
     if (state.pointerIn && state.hoverTreeLocal) {
       raycaster.setFromCamera(ndc, camera);
-      const th = raycaster.intersectObject(tree.hitMesh, false)[0];
+      const th = hitTree();
       state.hoverTreeLocal = th ? tree.group.worldToLocal(th.point.clone()) : null;
       state.hoverEmitT += dt * (2 + state.mouseSpeed * 2);
       if (th && state.hoverEmitT > 1) {
@@ -275,10 +277,10 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
           cursor.setScooping(got > 0.0005);
           if (got > 0.0005) {
             puffs.emit({
-              position: gp.clone().add(_up(0.1)),
+              position: _puffPos.set(gp.x, gp.y + 0.1, gp.z),
               count: 2,
               speed: 1.6,
-              dir: _up(1.6),
+              dir: _puffDir,
               colors: ['#ffffff', '#e6efff'],
               size: 0.22,
               life: 0.7,
@@ -308,7 +310,6 @@ export function createInteraction({ canvas, camera, world, fx, ui }) {
     get pointerIn() {
       return state.pointerIn;
     },
-    /** Where the gnome should look: the ground under the pointer, if any. */
     lookTarget() {
       return state.pointerIn && state.lastGround ? state.lastGround : null;
     },

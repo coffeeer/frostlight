@@ -1,4 +1,3 @@
-/** A 0..1 dock slider driven by pointer drag and arrow keys. */
 export function makeSlider(el, { value, onChange, format, step = 0.05, cursor }) {
   const label = el.parentElement.querySelector('.vval');
   let v = value;

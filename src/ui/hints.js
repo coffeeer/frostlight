@@ -17,7 +17,6 @@ const HINTS = TOUCH
       gift: 'Bấm lên mặt đất để <b>thả quà</b> từ trên trời',
     };
 
-/** The hint bar under the scene and the dock button that toggles it. */
 export function createHints(cursor) {
   const hintEl = $('hint');
   const button = $('hintBtn');
@@ -33,11 +32,12 @@ export function createHints(cursor) {
 
   hintEl.innerHTML = HINTS.wand;
   setHints(settings.hints);
-  button.addEventListener('click', (e) => {
+  function toggle(x, y) {
     setHints(!settings.hints);
     toast(settings.hints ? 'Đã bật hướng dẫn' : 'Đã tắt hướng dẫn', 1400);
-    cursor.burst(e.clientX, e.clientY, 18, GOLD_BURST);
-  });
+    cursor.burst(x, y, 18, GOLD_BURST);
+  }
+  button.addEventListener('click', (e) => toggle(e.clientX, e.clientY));
 
   return {
     show(tool) {
@@ -45,7 +45,8 @@ export function createHints(cursor) {
       replayClass(hintEl, 'swap');
     },
     toggle() {
-      button.click();
+      const r = button.getBoundingClientRect();
+      toggle(r.left + r.width / 2, r.top + r.height / 2);
     },
   };
 }
