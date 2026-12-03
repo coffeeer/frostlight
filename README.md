@@ -4,7 +4,9 @@
 
 An interactive 3D Christmas scene in the browser. It has:
 
-- a tree made of thousands of light points;
+- an opening where a crystal star falls, bounces and spirals up to build the tree;
+- a tree made of thousands of glowing particles, wrapped in a ribbon of light;
+- a night sky with northern lights over an icy, snowy plain;
 - snow that slowly covers the ground;
 - a shovel for loading snow into a truck driven by a little gnome;
 - snowmen to build and gifts to drop;
@@ -14,7 +16,9 @@ The on-screen text is in Vietnamese.
 
 ## Features
 
-- **Light-point tree**: it rotates slowly. Lights brighten under the cursor, and you can drag to spin the tree. There are four light modes and an adjustable light count.
+- **Opening sequence**: a crystal star falls from the sky, bounces once and hops back and forth. Each landing sends icy ripples across the floor. Then it spirals up the tree, leaving a ribbon of light, and glittering dust rises into an ice-blue tree. The tree turns emerald from the top down, and crystal drops and ringed gold ornaments appear.
+- **Particle tree**: it rotates slowly. Particles brighten and push aside under the cursor, clicking sends a ripple through them, and you can drag to spin the tree. There are four light modes and an adjustable particle count.
+- **Northern-lights sky**: moving aurora curtains, twinkling stars and a distant mountain ridge over glittering blue ice.
 - **Snowfall**: the amount is adjustable. Snow piles up on the ground and keeps the marks where you dig.
 - **Shovel**: scoop snow, or even snowmen, and click the truck to dump it. A full truck drives off, unloads and reverses back in.
 - **Gnome driver**:
@@ -37,7 +41,7 @@ The on-screen text is in Vietnamese.
 
 ## Tech stack
 
-- [three.js](https://threejs.org/): point-sprite shaders, bloom post-processing and a snow heightfield.
+- [three.js](https://threejs.org/): custom GLSL shaders for the particle tree, light ribbon, floor ripples and aurora sky, plus bloom post-processing and a snow heightfield.
 - [Vite](https://vitejs.dev/): dev server and build.
 - Web Audio API: all music and sound effects, with no audio files.
 - ESLint and Prettier: linting and formatting.
