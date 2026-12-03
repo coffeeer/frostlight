@@ -1,5 +1,7 @@
 # Frostlight
 
+![Frostlight: a glowing particle Christmas tree with a light spiral, snowmen, gifts and a snow truck under the northern lights](docs/screenshot.webp)
+
 An interactive 3D Christmas scene in the browser. It has:
 
 - a tree made of thousands of light points;
