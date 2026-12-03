@@ -85,9 +85,22 @@ function makeFlareTexture() {
 const MODES = { twinkle: 0, wave: 1, steady: 2, off: 3 };
 const MAX_RIPPLES = 4;
 
-const T_STREAK = 1.3;
 const T_SPIRAL = 3.4;
-const T_TOP = T_STREAK + T_SPIRAL;
+const LAND_LIFT = 0.25;
+const RING_LIFE = 1.5;
+const RING_MAX = 5.5;
+const TRAIL = 48;
+
+// Intro choreography in camera-facing coordinates (front is +z): fall from the
+// sky, bounce once, hop right, hop back to the foot of the spiral.
+const HOPS = [
+  { to: [-0.8, 4.3], dur: 0.9, h: 0, strength: 1 },
+  { to: [0.1, 4.1], dur: 0.75, h: 2.0, strength: 0.75 },
+  { to: [1.7, 4.1], dur: 0.45, h: 0.8, strength: 0.5 },
+  { to: [0, 4.5], dur: 0.45, h: 0.8, strength: 0.5 },
+];
+const T_SPIRAL_START = HOPS.reduce((a, h) => a + h.dur, 0) + 0.1;
+const T_TOP = T_SPIRAL_START + T_SPIRAL;
 const T_SETTLE = 0.7;
 const T_GREEN = T_TOP + T_SETTLE + 0.3;
 const GREEN_DUR = 2.6;
@@ -138,10 +151,24 @@ export class ChristmasTree {
     this.introT = 0;
     this.hangers = [];
     this._starPos = new THREE.Vector3();
+    this._rigPos = new THREE.Vector3();
+    this._from = new THREE.Vector3();
+    this._to = new THREE.Vector3();
+    this._land = new THREE.Vector3();
+    this._up = new THREE.Vector3(0, 1, 0);
+    this.groundAt = null;
+    this.onLand = null;
+    this.hops = null;
+    this.landed = 0;
+    this.lastLand = -9;
+    this.lastStrength = 0;
     this._iceLight = new THREE.Color(0x9cc8ff);
     this._warmLight = new THREE.Color(0xffe2b8);
 
+    this.rig = new THREE.Group();
+    this.group.add(this.rig);
     this.buildRibbon();
+    this.buildIntroFx();
     this.buildLightTree();
     this.buildOrnaments();
     this.buildStar();
@@ -154,26 +181,34 @@ export class ChristmasTree {
 
   replayIntro() {
     this.introT = 0;
+    this.hops = null;
   }
 
-  // The star's path: a streak in from the left across the ice, then a conical
-  // helix up to the treetop. Particles rise when the star passes their height.
+  // The rig holds everything laid out relative to the camera, so a replay
+  // starts in front of the viewer whatever the tree's current rotation.
+  planIntro() {
+    this.rig.rotation.y = -this.group.rotation.y;
+    const ground = (x, z) => Math.max(0, this.groundAt ? this.groundAt(x, z) : 0) + LAND_LIFT;
+    let start = 0;
+    let prev = new THREE.Vector3(-1.6, 16, 4.3);
+    this.hops = HOPS.map((h) => {
+      const to = new THREE.Vector3(h.to[0], ground(h.to[0], h.to[1]), h.to[1]);
+      const hop = { ...h, from: prev, to, start };
+      start += h.dur;
+      prev = to;
+      return hop;
+    });
+    this.landed = 0;
+    this.lastLand = -9;
+    for (const r of this.rings) r.material.uniforms.uT.value = 99;
+    this.trailStamp.fill(-99);
+    this.trail.geometry.attributes.stamp.needsUpdate = true;
+  }
+
+  // A conical helix from the foot of the tree up to the treetop. Particles
+  // rise when the star passes their height.
   buildRibbon() {
     const { r0, r1, y0, y1, turns } = RIBBON;
-    const lead = [];
-    const a = new THREE.Vector3(-17, 0.35, r0 + 2.2);
-    const b = new THREE.Vector3(-6, 0.2, r0 + 0.25);
-    const c = new THREE.Vector3(0, y0, r0);
-    for (let i = 0; i < 24; i++) {
-      const t = i / 24;
-      lead.push(
-        new THREE.Vector3()
-          .copy(a)
-          .multiplyScalar((1 - t) * (1 - t))
-          .addScaledVector(b, 2 * t * (1 - t))
-          .addScaledVector(c, t * t),
-      );
-    }
     const helix = [];
     const n = 720;
     for (let i = 0; i <= n; i++) {
@@ -182,20 +217,16 @@ export class ChristmasTree {
       const r = r0 + (r1 - r0) * Math.pow(k, 0.85);
       helix.push(new THREE.Vector3(Math.cos(ang) * r, y0 + (y1 - y0) * k, Math.sin(ang) * r));
     }
-    const pts = [...lead, ...helix];
     const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    for (let i = 1; i < helix.length; i++) cum.push(cum[i - 1] + helix[i].distanceTo(helix[i - 1]));
     const total = cum[cum.length - 1];
-    this.leadEnd = cum[lead.length] / total;
-    this.helixArc = helix.map((_, i) => (cum[lead.length + i] - cum[lead.length]) / (total - cum[lead.length]));
+    this.helixArc = cum.map((c) => c / total);
 
-    this.path = new THREE.CatmullRomCurve3(pts);
+    this.path = new THREE.CatmullRomCurve3(helix);
     this.path.arcLengthDivisions = 2000;
     this.ribbonUniforms = {
       uDraw: { value: 0 },
       uTime: { value: 0 },
-      uLeadEnd: { value: this.leadEnd },
-      uLeadFade: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.ribbonUniforms,
@@ -206,15 +237,14 @@ export class ChristmasTree {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
-        uniform float uDraw, uTime, uLeadEnd, uLeadFade;
+        uniform float uDraw, uTime;
         varying float vK;
         void main(){
           if (vK > uDraw) discard;
           float head = exp(-(uDraw - vK) * 40.0) * (1.0 - step(0.999, uDraw));
           float flow = pow(0.5 + 0.5 * sin(vK * 24.0 - uTime * 2.5), 12.0);
-          float lead = vK < uLeadEnd ? uLeadFade * smoothstep(0.0, uLeadEnd, vK) : 1.0;
           vec3 col = vec3(0.82, 0.92, 1.0) * (0.8 + flow * 0.6 + head * 1.6);
-          gl_FragColor = vec4(col * lead, 1.0);
+          gl_FragColor = vec4(col * smoothstep(0.0, 0.01, vK), 1.0);
         }`,
       transparent: true,
       depthWrite: false,
@@ -223,13 +253,113 @@ export class ChristmasTree {
     });
     this.ribbon = new THREE.Mesh(new THREE.TubeGeometry(this.path, 1600, 0.017, 6, false), mat);
     this.ribbon.renderOrder = 3;
-    this.group.add(this.ribbon);
+    this.rig.add(this.ribbon);
+  }
+
+  buildIntroFx() {
+    const ringGeo = new THREE.PlaneGeometry(RING_MAX * 2, RING_MAX * 2);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 99 }, uStrength: { value: 1 } },
+      vertexShader: `
+        varying vec2 vP;
+        void main(){
+          vP = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform float uT, uStrength;
+        varying vec2 vP;
+        float wave(float d, float r, float w){ float x = (d - r) / w; return r > 0.0 ? exp(-x * x) : 0.0; }
+        void main(){
+          float d = length(vP);
+          float speed = 2.4 + 2.2 * uStrength;
+          float g = wave(d, uT * speed, 0.07 + uT * 0.06) + 0.55 * wave(d, (uT - 0.2) * speed, 0.06 + uT * 0.05)
+            + 0.3 * wave(d, (uT - 0.4) * speed, 0.05 + uT * 0.04);
+          float flash = exp(-d * d * 4.0) * exp(-uT * 9.0);
+          float fade = pow(max(0.0, 1.0 - uT / ${RING_LIFE.toFixed(1)}), 2.0) * (1.0 - smoothstep(${(RING_MAX * 0.7).toFixed(1)}, ${RING_MAX.toFixed(1)}, d));
+          vec3 col = vec3(0.55, 0.82, 1.25) * (g * fade + flash) * uStrength;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.rings = [];
+    for (let i = 0; i < HOPS.length; i++) {
+      const m = new THREE.Mesh(ringGeo, ringMat.clone());
+      m.renderOrder = 1;
+      m.visible = false;
+      this.rig.add(m);
+      this.rings.push(m);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    this.trailStamp = new Float32Array(TRAIL).fill(-99);
+    g.setAttribute('stamp', new THREE.BufferAttribute(this.trailStamp, 1).setUsage(THREE.DynamicDrawUsage));
+    this.trailHead = 0;
+    this.trailUniforms = { uNow: { value: 0 }, uScale: { value: 400 } };
+    this.trail = new THREE.Points(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: this.trailUniforms,
+        vertexShader: `
+          attribute float stamp;
+          uniform float uNow, uScale;
+          varying float vA;
+          void main(){
+            float age = uNow - stamp;
+            vA = exp(-age * 5.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = min(48.0, 0.32 * vA * uScale / max(0.1, -mv.z));
+          }`,
+        fragmentShader: `
+          varying float vA;
+          void main(){
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            gl_FragColor = vec4(vec3(0.75, 0.9, 1.3) * exp(-d * d * 18.0) * vA, 1.0);
+          }`,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    this.trail.frustumCulled = false;
+    this.rig.add(this.trail);
+  }
+
+  land(hop) {
+    const ring = this.rings[this.landed % this.rings.length];
+    ring.position.set(hop.to.x, hop.to.y - LAND_LIFT + 0.04, hop.to.z);
+    ring.material.uniforms.uT.value = 0;
+    ring.material.uniforms.uStrength.value = hop.strength;
+    ring.visible = true;
+    this.lastLand = this.introT;
+    this.lastStrength = hop.strength;
+    this._land.copy(ring.position).applyAxisAngle(this._up, this.rig.rotation.y);
+    this.ripple(this._land);
+    this.group.localToWorld(this._land);
+    this.onLand?.(this._land, hop.strength);
+  }
+
+  pushTrail(p) {
+    const i = this.trailHead;
+    this.trail.geometry.attributes.position.setXYZ(i, p.x, p.y, p.z);
+    this.trailStamp[i] = this.introT;
+    this.trailHead = (i + 1) % TRAIL;
+    this.trail.geometry.attributes.position.needsUpdate = true;
+    this.trail.geometry.attributes.stamp.needsUpdate = true;
   }
 
   riseTime(y) {
     const k = clamp01((y - RIBBON.y0) / (RIBBON.y1 - RIBBON.y0));
     const arc = this.helixArc[Math.round(k * (this.helixArc.length - 1))];
-    return T_STREAK + arc * T_SPIRAL - 0.35;
+    return T_SPIRAL_START + arc * T_SPIRAL - 0.35;
   }
 
   buildLightTree() {
@@ -402,6 +532,7 @@ export class ChristmasTree {
 
   setScale(v) {
     this.uniforms.uScale.value = v;
+    this.trailUniforms.uScale.value = v;
   }
 
   setLightCount(n) {
@@ -579,21 +710,49 @@ export class ChristmasTree {
   }
 
   updateIntro(dt) {
+    if (!this.hops) this.planIntro();
     this.introT += dt;
     const it = this.introT;
-    const ru = this.ribbonUniforms;
-    let draw;
-    if (it < T_STREAK) draw = (it / T_STREAK) * this.leadEnd;
-    else draw = this.leadEnd + clamp01((it - T_STREAK) / T_SPIRAL) * (1 - this.leadEnd);
-    ru.uDraw.value = draw;
-    ru.uLeadFade.value = 1 - clamp01((it - T_TOP) / 1.5);
+    const rp = this._rigPos;
 
+    while (this.landed < this.hops.length && it >= this.hops[this.landed].start + this.hops[this.landed].dur) {
+      this.land(this.hops[this.landed]);
+      this.landed++;
+    }
+    const draw = clamp01((it - T_SPIRAL_START) / T_SPIRAL);
+    this.ribbonUniforms.uDraw.value = draw;
+    if (this.landed < this.hops.length) {
+      const h = this.hops[this.landed];
+      const k = clamp01((it - h.start) / h.dur);
+      if (h.h === 0) {
+        rp.lerpVectors(h.from, h.to, k);
+        rp.y = h.from.y + (h.to.y - h.from.y) * k * k;
+      } else {
+        rp.lerpVectors(h.from, h.to, k);
+        rp.y += 4 * h.h * k * (1 - k);
+      }
+    } else {
+      this.path.getPointAt(draw, rp);
+      const foot = this.hops[this.hops.length - 1].to;
+      rp.lerp(foot, 1 - easeOut((it - T_SPIRAL_START) / 0.35));
+    }
+    if (it < T_TOP + 0.3) this.pushTrail(rp);
+    this.trailUniforms.uNow.value = it;
+
+    for (const r of this.rings) {
+      const u = r.material.uniforms.uT;
+      if (u.value < RING_LIFE) u.value += dt;
+      r.visible = u.value < RING_LIFE;
+    }
+
+    this._starPos.copy(rp).applyAxisAngle(this._up, this.rig.rotation.y);
     const top = TREE_TOP + 0.32;
-    const settle = clamp01((it - T_TOP) / T_SETTLE);
-    this.path.getPointAt(Math.min(draw, 1), this._starPos);
-    const s = easeOut(settle);
-    this.star.position.set(this._starPos.x * (1 - s), this._starPos.y + (top - this._starPos.y) * s, this._starPos.z * (1 - s));
-    this.star.scale.setScalar(0.5 + 0.5 * easeBack(settle));
+    const s = easeOut((it - T_TOP) / T_SETTLE);
+    const sp = this._starPos;
+    this.star.position.set(sp.x * (1 - s), sp.y + (top - sp.y) * s, sp.z * (1 - s));
+    const base = 0.5 + 0.5 * easeBack((it - T_TOP) / T_SETTLE);
+    const squash = Math.exp(-(it - this.lastLand) * 14) * this.lastStrength * 0.45;
+    this.star.scale.set(base * (1 + squash * 0.6), base * (1 - squash), base * (1 + squash * 0.6));
 
     const green = clamp01((it - T_GREEN) / GREEN_DUR);
     this.uniforms.uIntro.value = it;
@@ -604,7 +763,8 @@ export class ChristmasTree {
 
   update(dt, t) {
     this.spin *= Math.pow(0.12, dt);
-    this.group.rotation.y += (this.baseSpeed + this.spin) * dt;
+    const spinUp = clamp01((this.introT - T_SPIRAL_START) / 1.5);
+    this.group.rotation.y += (this.baseSpeed * spinUp + this.spin) * dt;
     this.updateIntro(dt);
     this.ribbonUniforms.uTime.value = t;
 

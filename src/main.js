@@ -101,6 +101,12 @@ const tree = new ChristmasTree();
 scene.add(tree.group);
 
 const snow = new SnowSystem(scene);
+tree.groundAt = (x, z) => snow.getHeight(x, z);
+tree.onLand = (p, strength) => {
+  sparkles.emit({ position: p, count: Math.round(40 * strength), speed: 3 * strength, colors: ['#ffffff', '#cfe8ff', '#8cc4ff'], size: 0.22, life: 0.9 });
+  puffs.emit({ position: p, count: Math.round(10 * strength), speed: 1.4, colors: ['#ffffff', '#dfeaff'], size: 0.3, life: 0.7, gravity: -3 });
+  if (audio.ctx?.state === 'running') audio.sparkle();
+};
 const truck = new Truck(scene, snow, { puffs, sparkles, audio });
 const snowmen = new SnowmanManager(scene, snow, sparkles, audio);
 const gifts = new GiftManager(scene, snow, sparkles, audio);
